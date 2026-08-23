@@ -1,0 +1,20 @@
+---
+- name: Test playbook
+  hosts: localhost
+  remote_user: root
+  connection: local
+  roles:
+    - role: guiand888.xen_guest_tools
+      # This dev host is not a Xen guest, so ansible_facts['virtualization_type']
+      # / ['virtualization_role'] never indicate a Xen guest here. Forcing the
+      # gate open lets --check genuinely enter the role's task logic and
+      # exercise the distro-method tasks instead of skipping everything and
+      # passing vacuously.
+      xen_guest_tools_force_guest: true
+      # Privilege escalation is attempted at the connection layer even under
+      # --check (independent of whether the module would apply a change), so
+      # on a dev host without passwordless sudo the role's default `become:
+      # true` blocks the gate outright. Disabled here for the same reason
+      # xen_guest_tools_force_guest exists: to let --check exercise the task
+      # logic honestly on this host. See README.
+      xen_guest_tools_become: false

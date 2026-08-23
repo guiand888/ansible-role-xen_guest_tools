@@ -1,0 +1,15 @@
+---
+# tasks file for xen_guest_tools
+
+- name: Install and enable Xen guest tools on a Xen guest
+  when:
+    - xen_guest_tools_enable | bool
+    - (ansible_facts['virtualization_type'] == 'xen' and ansible_facts['virtualization_role'] == 'guest') or xen_guest_tools_force_guest
+  block:
+    - name: Install and enable the distro-packaged Xen guest tools
+      ansible.builtin.include_tasks: distro_install.ansible.yml
+      when: xen_guest_tools_method == 'distro'
+
+    - name: Install and enable the Rust-based Xen guest agent
+      ansible.builtin.include_tasks: rust_install.ansible.yml
+      when: xen_guest_tools_method == 'rust'

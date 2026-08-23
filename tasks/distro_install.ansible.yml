@@ -1,0 +1,27 @@
+---
+- name: Install distro-packaged Xen guest tools for RedHat family guest
+  become: "{{ xen_guest_tools_become }}"
+  become_method: ansible.builtin.sudo
+  when: ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Install xe-guest-utilities-latest from the distro repo
+      ansible.builtin.package:
+        name: xe-guest-utilities-latest
+        state: present
+
+    - name: Start the xen guest utilities service
+      ansible.builtin.systemd:
+        name: xe-linux-distribution
+        state: started
+
+- name: Install distro-packaged Xen guest tools for Debian family guest
+  become: "{{ xen_guest_tools_become }}"
+  become_method: ansible.builtin.sudo
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Install xe-guest-utilities from the distro repo
+      ansible.builtin.package:
+        name: xe-guest-utilities
+        state: present
+    # Not required: the Debian package's postinst already starts the
+    # service, matching the source this task file was extracted from.

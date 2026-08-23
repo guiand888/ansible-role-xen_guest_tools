@@ -1,0 +1,42 @@
+---
+# defaults file for xen_guest_tools
+
+# Master switch for this role. When false, no tasks run.
+xen_guest_tools_enable: true
+
+# Installation method to use:
+#   distro - install the distro-packaged xe-guest-utilities tools via the
+#            system package manager (default; safer, no third-party artifact)
+#   rust   - install the custom-built Rust xen-guest-agent instead
+xen_guest_tools_method: distro
+
+# URL of the Rust Xen Guest Agent RPM build artifact, used only by the RedHat
+# family branch of the "rust" method. Defaults to the hardcoded upstream
+# GitLab CI job-artifact URL from the harvested source, so out-of-box
+# behaviour is unchanged. That URL is pinned to one CI job ID and one
+# x86_64 build (xen-guest-agent-0.4.0-0.fc37.x86_64.rpm); it will eventually
+# 404 when GitLab garbage-collects the job's artifacts. Override this once
+# that happens, or to point at a different architecture/build. See the
+# README Provenance section.
+xen_guest_tools_rust_agent_url: "https://gitlab.com/xen-project/xen-guest-agent/-/jobs/6041686376/artifacts/raw/RPMS/x86_64/xen-guest-agent-0.4.0-0.fc37.x86_64.rpm"
+
+# Whether the role's own tasks request privilege escalation via `become`.
+# Defaults to true, matching the harvested source's block-level `become:
+# true` / `become_method: ansible.builtin.sudo` on the distro-install path
+# unchanged out of the box. Templated (rather than hardcoded) purely so
+# tests/test.yml can set this to false: privilege escalation is attempted
+# at the connection layer even under --check, independent of whether the
+# module itself would apply a change, so a dev host without passwordless
+# sudo cannot otherwise exercise the check-mode gate honestly. Leave this
+# at the default in real deployments.
+xen_guest_tools_become: true
+
+# Testability affordance, NOT a "run Xen tools on non-Xen hosts" feature.
+# Defaults to false, which preserves the exact original guest-detection
+# gating on real hosts (ansible_facts['virtualization_type'] == 'xen' and
+# ansible_facts['virtualization_role'] == 'guest'). Set to true only to let
+# this role's own tests/test.yml force the guest-detection gate open under
+# --check on a dev host that is not itself a Xen guest, so check mode
+# actually exercises the task logic instead of skipping everything and
+# passing vacuously. See README.
+xen_guest_tools_force_guest: false

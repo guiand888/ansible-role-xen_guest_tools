@@ -1,0 +1,36 @@
+---
+galaxy_info:
+  role_name: xen_guest_tools
+  namespace: guiand888
+  author: Guillaume Andre
+  description: Install and enable Xen guest tools (distro-packaged xe-guest-utilities or the Rust xen-guest-agent) on a Xen guest
+  company: Forward Systems
+  issue_tracker_url: https://github.com/guiand888/ansible-role-xen_guest_tools/issues
+  license: AGPL-3.0-only
+  min_ansible_version: "2.12"
+
+  platforms:
+    - name: EL
+      versions:
+        - "7"
+        - "8"
+        - "9"
+    - name: Fedora
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+        - noble
+
+  galaxy_tags:
+    - xen
+    - virtualization
+    - sysadmin
+
+dependencies: []

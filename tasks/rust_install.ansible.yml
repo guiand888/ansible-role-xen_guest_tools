@@ -1,0 +1,73 @@
+---
+# The harvested source split this into two near-identical blocks (RHEL <8
+# via ansible.builtin.yum, RHEL >=8 via ansible.builtin.dnf) that differed
+# only in which backend module installed the downloaded RPM. Both branches
+# download the same artifact and run the same steps otherwise, so this is
+# collapsed into a single RedHat-family block that installs the local RPM
+# path via ansible.builtin.package: package auto-detects the host's actual
+# package manager (yum on EL7 and earlier, dnf on EL8+, via the pkg_mgr
+# fact) and dispatches to it, so the yum/dnf split does not need to be
+# hand-coded here. See README Provenance.
+- name: Setup Rust Xen Guest Agent for RedHat family guest
+  become: "{{ xen_guest_tools_become }}"
+  become_method: ansible.builtin.sudo
+  when: ansible_facts['os_family'] == 'RedHat'
+  block:
+    - name: Ensure guest tools from the distro repo are no longer installed
+      ansible.builtin.package:
+        name: xe-guest-utilities-latest
+        state: absent
+
+    - name: Download Rust Xen Guest Agent RPM package for RedHat family
+      ansible.builtin.get_url:
+        url: "{{ xen_guest_tools_rust_agent_url }}"
+        dest: /tmp/xen-guest-agent.rpm
+        mode: "0644"
+
+    - name: Install Rust Xen Guest Agent RPM
+      ansible.builtin.package:
+        name: /tmp/xen-guest-agent.rpm
+        state: present
+        disable_gpg_check: true
+
+    - name: Remove downloaded RPM package
+      ansible.builtin.file:
+        path: /tmp/xen-guest-agent.rpm
+        state: absent
+
+    - name: Ensure Rust Xen Guest Agent service is enabled and started
+      ansible.builtin.systemd:
+        name: xen-guest-agent.service
+        enabled: true
+        state: started
+
+# [trusted=yes] disables apt's GPG verification of this repo. This is
+# inherited from the harvested source as-is: there is no published GPG key
+# for this artifact, so this is documented as an accepted limitation of the
+# "rust" install method rather than silently fixed by inventing one. See
+# README Provenance.
+- name: Setup Rust Xen Guest Agent for Debian family guest
+  become: "{{ xen_guest_tools_become }}"
+  become_method: ansible.builtin.sudo
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Create Rust Xen Guest Agent apt sources list
+      ansible.builtin.copy:
+        content: "deb [trusted=yes] https://gitlab.com/api/v4/projects/xen-project%252Fxen-guest-agent/packages/generic/deb-amd64/ release/\n"
+        dest: /etc/apt/sources.list.d/xen-guest-agent.list
+        mode: "0644"
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Install Rust Xen Guest Agent
+      ansible.builtin.package:
+        name: xen-guest-agent
+        state: present
+
+    - name: Ensure Rust Xen Guest Agent service is enabled and started
+      ansible.builtin.systemd:
+        name: xen-guest-agent.service
+        enabled: true
+        state: started
