@@ -2,7 +2,15 @@
   description = "guiand888 Ansible role dev toolchain";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Pinned to the exact commit this entire role corpus was gate-tested
+    # against (ansible-core 2.21.2, ansible bundle 14.2.0, ansible-lint
+    # 25.8.2, Python 3.14.7, ansible.posix 2.2.2, community.general 13.2.0)
+    # rather than tracking the nixos-unstable branch, so `nix flake update`
+    # can no longer silently drift the toolchain out from under a role that
+    # was verified to work against these exact versions. To move forward
+    # deliberately later: bump this rev, re-run the full gate suite on all
+    # 15 roles, re-freeze MANIFEST.sha256.
+    nixpkgs.url = "github:NixOS/nixpkgs/0e251e24a4f24e036a084b6b4b2d2491af4167f4";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
