@@ -17,6 +17,26 @@
       ansible.builtin.package:
         name: xe-guest-utilities-latest
         state: absent
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Verify the pinned rust guest-agent RPM artifact is still reachable
+      ansible.builtin.uri:
+        url: "{{ xen_guest_tools_rust_agent_url }}"
+        method: HEAD
+        status_code: 200
+      check_mode: false
+      register: xen_guest_tools_rpm_artifact_check
+      failed_when: false
+
+    - name: Fail with an actionable message if the pinned artifact has expired
+      ansible.builtin.fail:
+        msg: >-
+          The pinned xen-guest-agent RPM artifact
+          ({{ xen_guest_tools_rust_agent_url }}) is not reachable
+          (HTTP {{ xen_guest_tools_rpm_artifact_check.status | default('unknown') }}).
+          GitLab CI job artifacts expire — set xen_guest_tools_rust_agent_url to a
+          current build of https://gitlab.com/xen-project/xen-guest-agent.
+      when: xen_guest_tools_rpm_artifact_check.status | default(0) != 200
 
     - name: Download Rust Xen Guest Agent RPM package for RedHat family
       ansible.builtin.get_url:
@@ -29,6 +49,7 @@
         name: /tmp/xen-guest-agent.rpm
         state: present
         disable_gpg_check: true
+      ignore_errors: "{{ ansible_check_mode }}"
 
     - name: Remove downloaded RPM package
       ansible.builtin.file:
@@ -40,6 +61,7 @@
         name: xen-guest-agent.service
         enabled: true
         state: started
+      ignore_errors: "{{ ansible_check_mode }}"
 
 # [trusted=yes] disables apt's GPG verification of this repo. This is
 # inherited from the harvested source as-is: there is no published GPG key
@@ -60,14 +82,17 @@
     - name: Update apt cache
       ansible.builtin.apt:
         update_cache: true
+      ignore_errors: "{{ ansible_check_mode }}"
 
     - name: Install Rust Xen Guest Agent
       ansible.builtin.package:
         name: xen-guest-agent
         state: present
+      ignore_errors: "{{ ansible_check_mode }}"
 
     - name: Ensure Rust Xen Guest Agent service is enabled and started
       ansible.builtin.systemd:
         name: xen-guest-agent.service
         enabled: true
         state: started
+      ignore_errors: "{{ ansible_check_mode }}"

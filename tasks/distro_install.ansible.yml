@@ -8,11 +8,13 @@
       ansible.builtin.package:
         name: xe-guest-utilities-latest
         state: present
+      ignore_errors: "{{ ansible_check_mode }}"
 
     - name: Start the xen guest utilities service
       ansible.builtin.systemd:
         name: xe-linux-distribution
         state: started
+      ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Install distro-packaged Xen guest tools for Debian family guest
   become: "{{ xen_guest_tools_become }}"
@@ -23,5 +25,6 @@
       ansible.builtin.package:
         name: xe-guest-utilities
         state: present
+      ignore_errors: "{{ ansible_check_mode }}"
     # Not required: the Debian package's postinst already starts the
     # service, matching the source this task file was extracted from.

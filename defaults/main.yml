@@ -6,16 +6,19 @@ xen_guest_tools_enable: true
 
 # Installation method to use:
 #   distro - install the distro-packaged xe-guest-utilities tools via the
-#            system package manager (default; safer, no third-party artifact)
-#   rust   - install the custom-built Rust xen-guest-agent instead
-xen_guest_tools_method: distro
+#            system package manager (safer, no third-party artifact)
+#   rust   - install the custom-built Rust xen-guest-agent instead (default;
+#            guarded by a preflight reachability check on the pinned RPM
+#            artifact before it is downloaded)
+xen_guest_tools_method: rust
 
 # URL of the Rust Xen Guest Agent RPM build artifact, used only by the RedHat
 # family branch of the "rust" method. Defaults to the hardcoded upstream
-# GitLab CI job-artifact URL from the harvested source, so out-of-box
-# behaviour is unchanged. That URL is pinned to one CI job ID and one
-# x86_64 build (xen-guest-agent-0.4.0-0.fc37.x86_64.rpm); it will eventually
-# 404 when GitLab garbage-collects the job's artifacts. Override this once
+# GitLab CI job-artifact URL from the harvested source. That URL is pinned to
+# one CI job ID and one x86_64 build (xen-guest-agent-0.4.0-0.fc37.x86_64.rpm);
+# it will eventually 404 when GitLab garbage-collects the job's artifacts, so
+# a preflight check now fails the run early and explicitly when that happens
+# rather than letting the download task fail obscurely. Override this once
 # that happens, or to point at a different architecture/build. See the
 # README Provenance section.
 xen_guest_tools_rust_agent_url: "https://gitlab.com/xen-project/xen-guest-agent/-/jobs/6041686376/artifacts/raw/RPMS/x86_64/xen-guest-agent-0.4.0-0.fc37.x86_64.rpm"
